@@ -43,7 +43,7 @@ export default function WhyChooseUs() {
               viewport={{ once: true }}
               className="flex flex-col gap-6 group"
             >
-              <div className="w-16 h-16 rounded-3xl bg-stone-50 flex items-center justify-center text-brand-dark transition-all duration-300 group-hover:bg-brand-dark group-hover:text-white group-hover:rotate-6 group-hover:shadow-xl">
+              <div className="w-16 h-16 rounded-[24px] bg-stone-50 flex items-center justify-center text-brand-dark transition-all duration-300 group-hover:bg-brand-dark group-hover:text-white group-hover:rotate-6 group-hover:shadow-xl">
                 <reason.icon size={32} strokeWidth={1.5} />
               </div>
               <div>

@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { MessageCircle, X, Check, Award, Ruler } from 'lucide-react';
+import { MessageCircle, X, Check, Award, Ruler, Share2 } from 'lucide-react';
 
 const PRODUCTS = [
   {
@@ -58,10 +58,49 @@ const PRODUCTS = [
   }
 ];
 
+function SkeletonProduct() {
+  return (
+    <div className="flex flex-col relative animate-pulse">
+      <div className="aspect-[3/4] rounded-3xl bg-stone-100 mb-5 overflow-hidden relative">
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] animate-[shimmer_2s_infinite]" />
+      </div>
+      <div className="px-2 space-y-3">
+        <div className="h-6 w-3/4 bg-stone-100 rounded-lg" />
+        <div className="h-3 w-1/4 bg-stone-50 rounded-lg" />
+        <div className="h-[1px] w-full bg-stone-50 mt-4" />
+        <div className="flex justify-between items-center">
+          <div className="h-3 w-12 bg-stone-50 rounded-lg" />
+          <div className="flex gap-1">
+            {[...Array(5)].map((_, i) => <div key={i} className="w-1.5 h-1.5 rounded-full bg-stone-50" />)}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function FeaturedProducts() {
   const [selectedProduct, setSelectedProduct] = useState<typeof PRODUCTS[0] | null>(null);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [activeFilter, setActiveFilter] = useState('All');
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    // Simulate initial loading
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Show loading state when filter changes
+  useEffect(() => {
+    setIsLoading(true);
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [activeFilter]);
 
   const filters = ['All', ...new Set(PRODUCTS.map(p => p.tag))];
   const filteredProducts = activeFilter === 'All' 
@@ -71,6 +110,22 @@ export default function FeaturedProducts() {
   const handleOpenDetail = (product: typeof PRODUCTS[0]) => {
     setSelectedProduct(product);
     setActiveImageIdx(0);
+  };
+
+  const handleShare = (product: typeof PRODUCTS[0]) => {
+    const shareData = {
+      title: `Shreeji Furniture - ${product.name}`,
+      text: `Check out this ${product.name} from Shreeji Furniture!`,
+      url: window.location.href,
+    };
+
+    if (navigator.share) {
+      navigator.share(shareData).catch((err) => console.log('Error sharing', err));
+    } else {
+      navigator.clipboard.writeText(window.location.href);
+      // We could use a toast here if one exists, but alert is safe for now
+      alert('Link copied to clipboard!');
+    }
   };
 
   return (
@@ -109,57 +164,70 @@ export default function FeaturedProducts() {
           layout
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
         >
-          <AnimatePresence mode="popLayout">
-            {filteredProducts.map((product, idx) => (
-              <motion.div
-                layout
-                key={product.id}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ duration: 0.4, delay: idx * 0.05 }}
-                className="flex flex-col group cursor-pointer relative"
-                onClick={() => handleOpenDetail(product)}
-              >
-                <div className="relative aspect-[3/4] rounded-3xl overflow-hidden mb-5 bg-stone-100 shadow-sm transition-all duration-500 group-hover:shadow-[0_20px_50px_rgba(0,0,0,0.1)] group-hover:-translate-y-2">
-                  <img
-                    src={`${product.images[0]}&w=800&auto=format&fit=crop&q=80`}
-                    alt={product.name}
-                    loading="lazy"
-                    width="400"
-                    height="533"
-                    className="w-full h-full object-cover grayscale-[0.2] group-hover:grayscale-0 transition-all duration-700 group-hover:scale-110"
-                    referrerPolicy="no-referrer"
-                  />
-                  <div className="absolute top-4 left-4 flex flex-col gap-2">
-                    <span className="bg-white/90 backdrop-blur-sm text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full text-brand-dark shadow-sm">
-                      {product.tag}
-                    </span>
-                  </div>
+          <AnimatePresence mode="popLayout" initial={false}>
+            {isLoading ? (
+              [...Array(4)].map((_, i) => (
+                <motion.div
+                  key={`skeleton-${i}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                >
+                  <SkeletonProduct />
+                </motion.div>
+              ))
+            ) : (
+              filteredProducts.map((product, idx) => (
+                <motion.div
+                  layout
+                  key={product.id}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ duration: 0.4, delay: idx * 0.05 }}
+                  className="flex flex-col group cursor-pointer relative"
+                  onClick={() => handleOpenDetail(product)}
+                >
+                  <div className="relative aspect-[3/4] rounded-3xl overflow-hidden mb-5 bg-stone-100 shadow-sm transition-all duration-500 group-hover:shadow-[0_20px_50px_rgba(0,0,0,0.1)] group-hover:-translate-y-2">
+                    <img
+                      src={`${product.images[0]}&w=800&auto=format&fit=crop&q=80`}
+                      alt={product.name}
+                      loading="lazy"
+                      width="400"
+                      height="533"
+                      className="w-full h-full object-cover grayscale-[0.2] group-hover:grayscale-0 transition-all duration-700 group-hover:scale-110"
+                      referrerPolicy="no-referrer"
+                    />
+                    <div className="absolute top-4 left-4 flex flex-col gap-2">
+                      <span className="bg-white/90 backdrop-blur-sm text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full text-brand-dark shadow-sm">
+                        {product.tag}
+                      </span>
+                    </div>
 
-                  <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
-                    <span className="bg-white text-brand-dark px-4 py-2 rounded-full text-xs font-bold shadow-lg transform translate-y-4 group-hover:translate-y-0 transition-transform">
-                      Quick View
-                    </span>
-                  </div>
-                </div>
-                <div className="px-2">
-                  <h3 className="text-lg font-bold text-stone-900 group-hover:text-brand-wood transition-colors leading-tight mb-1">
-                    {product.name}
-                  </h3>
-                  <p className="text-[10px] text-stone-400 font-bold uppercase tracking-widest mb-4">Craftsmanship</p>
-                  <div className="w-full h-[1px] bg-stone-100 mb-4 group-hover:bg-brand-wood/20 transition-colors" />
-                  <div className="flex items-center justify-between">
-                    <p className="text-[10px] text-brand-wood font-bold uppercase tracking-widest">
-                      Details
-                    </p>
-                    <div className="flex gap-1">
-                      {[...Array(5)].map((_, i) => <div key={i} className="w-1.5 h-1.5 rounded-full bg-stone-200" />)}
+                    <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
+                      <span className="bg-white text-brand-dark px-4 py-2 rounded-full text-xs font-bold shadow-lg transform translate-y-4 group-hover:translate-y-0 transition-transform">
+                        Quick View
+                      </span>
                     </div>
                   </div>
-                </div>
-              </motion.div>
-            ))}
+                  <div className="px-2">
+                    <h3 className="text-lg font-bold text-stone-900 group-hover:text-brand-wood transition-colors leading-tight mb-1">
+                      {product.name}
+                    </h3>
+                    <p className="text-[10px] text-stone-400 font-bold uppercase tracking-widest mb-4">Craftsmanship</p>
+                    <div className="w-full h-[1px] bg-stone-100 mb-4 group-hover:bg-brand-wood/20 transition-colors" />
+                    <div className="flex items-center justify-between">
+                      <p className="text-[10px] text-brand-wood font-bold uppercase tracking-widest">
+                        Details
+                      </p>
+                      <div className="flex gap-1">
+                        {[...Array(5)].map((_, i) => <div key={i} className="w-1.5 h-1.5 rounded-full bg-stone-200" />)}
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              ))
+            )}
           </AnimatePresence>
         </motion.div>
       </div>
@@ -289,8 +357,15 @@ export default function FeaturedProducts() {
                     className="flex-1 flex items-center justify-center gap-3 bg-brand-wood text-white py-5 rounded-2xl font-bold shadow-xl shadow-brand-wood/20 hover:scale-[1.02] transition-transform active:scale-[0.98]"
                   >
                     <MessageCircle size={24} />
-                    Enquire on WhatsApp
+                    WhatsApp
                   </a>
+                  <button
+                    onClick={() => handleShare(selectedProduct)}
+                    className="flex-1 flex items-center justify-center gap-3 bg-stone-100 text-stone-600 py-5 rounded-2xl font-bold border border-stone-200 hover:bg-stone-200 transition-colors active:scale-[0.98]"
+                  >
+                    <Share2 size={24} />
+                    Share Product
+                  </button>
                 </div>
 
                 {/* Related Products */}

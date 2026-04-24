@@ -8,6 +8,15 @@
   --color-brand-dark: #1C1917;
   --color-brand-wood: #78350F;
   --color-brand-stone: #F5F5F4;
+
+  @keyframes shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
 }
 
 @layer base {
